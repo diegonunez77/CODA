@@ -22,7 +22,7 @@ const VALUES = [
   },
   {
     title: 'Modern',
-    description: 'From instant booking to proactive updates, our technology ensures a seamless experience from start to finish.',
+    description: "Instant confirmation, no phone tag, and proactive updates — we're built so your experience is seamless from first click to final walkthrough.",
   },
   {
     title: 'Miami-Born',

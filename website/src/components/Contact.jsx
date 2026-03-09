@@ -1,8 +1,17 @@
 /**
- * Contact — Booking CTA section with contact info, service area map, and form placeholder.
- * Features a Google Maps embed showing Miami service area and clear contact channels.
+ * Contact — Customer-facing booking and contact section.
+ * Submits to WashAI public booking-request endpoint when VITE_WASHAI_API_URL is set.
+ * All booking logic (validation, conflict check, confirmations) lives in WashAI.
  */
+import { useState } from 'react';
+
+const WASHAI_API_URL = import.meta.env.VITE_WASHAI_API_URL || '';
+
 export default function Contact() {
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+
   return (
     <section id="contact" className="py-24 lg:py-32 bg-midnight relative overflow-hidden">
       {/* Radial glow accents */}
@@ -20,32 +29,127 @@ export default function Contact() {
             <span className="text-champagne italic">Pristine?</span>
           </h2>
           <p className="text-white/50 text-lg leading-relaxed">
-            Book online in 60 seconds, call us directly, or send a message.
-            We typically respond within 15 minutes.
+            Request a booking below, call, or send a message. You'll get an instant
+            confirmation and we'll be in touch within 15 minutes if we need anything else.
           </p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16">
           {/* Left: Contact form */}
           <div>
+            {submitted ? (
+              <div className="bg-white/5 border border-champagne/20 rounded-lg p-8 text-center">
+                <p className="text-champagne font-display text-xl font-light mb-2">
+                  Request received.
+                </p>
+                <p className="text-white/60 text-sm leading-relaxed">
+                  We'll confirm your booking shortly by text or email. If you'd like to
+                  add details or ask a question, just call or reply to the confirmation.
+                </p>
+              </div>
+            ) : (
             <form
               className="space-y-6"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                alert('Booking form submitted! (Placeholder — connect to WashAI backend)');
+                setSubmitError(null);
+                const form = e.target;
+                const get = (name) => (form.querySelector(`[name="${name}"]`)?.value || '').trim();
+                const first = get('first_name');
+                const last = get('last_name');
+                const payload = {
+                  first_name: first || 'Customer',
+                  last_name: last || 'Guest',
+                  email: get('email') || null,
+                  phone: get('phone'),
+                  address: get('address') || null,
+                  service_interest: get('service'),
+                  vehicle_info: get('details') || null,
+                  preferred_date: get('preferred_date') || null,
+                  preferred_time: get('preferred_time') || null,
+                  notes: null,
+                  lead_source: 'coda_website',
+                };
+
+                if (WASHAI_API_URL) {
+                  setSubmitting(true);
+                  try {
+                    const res = await fetch(`${WASHAI_API_URL}/api/public/booking-request`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(payload),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                      let msg = res.statusText;
+                      if (data.detail) {
+                        if (Array.isArray(data.detail)) {
+                          msg = data.detail.map((e) => e.msg || e.loc?.join('.')).filter(Boolean).join('; ') || msg;
+                        } else if (typeof data.detail === 'string') {
+                          msg = data.detail;
+                        } else {
+                          msg = JSON.stringify(data.detail);
+                        }
+                      }
+                      setSubmitError(msg);
+                      return;
+                    }
+                    setSubmitted(true);
+                  } catch (err) {
+                    setSubmitError(err.message || 'Something went wrong. Please try again or call us.');
+                  } finally {
+                    setSubmitting(false);
+                  }
+                } else {
+                  setSubmitted(true);
+                }
               }}
             >
+              {submitError && (
+                <div className="bg-coral/10 border border-coral/30 rounded px-4 py-3 text-white/90 text-sm">
+                  {submitError}
+                </div>
+              )}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="contact-name" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
-                    Name
+                  <label htmlFor="contact-first-name" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
+                    First name
                   </label>
                   <input
-                    id="contact-name"
-                    name="name"
+                    id="contact-first-name"
+                    name="first_name"
                     type="text"
                     required
-                    placeholder="Your name"
+                    placeholder="First name"
+                    className="w-full bg-white/5 border border-white/10 rounded px-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-champagne/50 transition-colors"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-last-name" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
+                    Last name
+                  </label>
+                  <input
+                    id="contact-last-name"
+                    name="last_name"
+                    type="text"
+                    required
+                    placeholder="Last name"
+                    className="w-full bg-white/5 border border-white/10 rounded px-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-champagne/50 transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="contact-email" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
+                    Email
+                  </label>
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    required
+                    placeholder="you@email.com"
                     className="w-full bg-white/5 border border-white/10 rounded px-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-champagne/50 transition-colors"
                   />
                 </div>
@@ -65,22 +169,21 @@ export default function Contact() {
               </div>
 
               <div>
-                <label htmlFor="contact-email" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
-                  Email
+                <label htmlFor="contact-address" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
+                  Address (where we'll come to you)
                 </label>
                 <input
-                  id="contact-email"
-                  name="email"
-                  type="email"
-                  required
-                  placeholder="you@email.com"
+                  id="contact-address"
+                  name="address"
+                  type="text"
+                  placeholder="Street, city, ZIP"
                   className="w-full bg-white/5 border border-white/10 rounded px-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-champagne/50 transition-colors"
                 />
               </div>
 
               <div>
                 <label htmlFor="contact-service" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
-                  Service Interested In
+                  Service interested in
                 </label>
                 <select
                   id="contact-service"
@@ -100,26 +203,53 @@ export default function Contact() {
                 </select>
               </div>
 
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="contact-preferred-date" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
+                    Preferred date
+                  </label>
+                  <input
+                    id="contact-preferred-date"
+                    name="preferred_date"
+                    type="date"
+                    className="w-full bg-white/5 border border-white/10 rounded px-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-champagne/50 transition-colors"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-preferred-time" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
+                    Preferred time
+                  </label>
+                  <input
+                    id="contact-preferred-time"
+                    name="preferred_time"
+                    type="time"
+                    className="w-full bg-white/5 border border-white/10 rounded px-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-champagne/50 transition-colors"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label htmlFor="contact-details" className="block text-white/40 text-xs tracking-wider uppercase mb-2">
-                  Vehicle & Location
+                  Vehicle & location notes
                 </label>
                 <textarea
                   id="contact-details"
                   name="details"
                   rows={3}
-                  placeholder="Tell us about your vehicle and where you'd like us to come..."
+                  placeholder="e.g. 2022 Porsche 911, dark blue. Gate code, parking instructions..."
                   className="w-full bg-white/5 border border-white/10 rounded px-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-champagne/50 transition-colors resize-none"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full bg-champagne hover:bg-champagne-light text-midnight py-3.5 text-sm font-semibold tracking-wider uppercase rounded transition-colors duration-200"
+                disabled={submitting}
+                className="w-full bg-champagne hover:bg-champagne-light text-midnight py-3.5 text-sm font-semibold tracking-wider uppercase rounded transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Request Booking
+                {submitting ? 'Sending…' : 'Request Booking'}
               </button>
             </form>
+            )}
 
             {/* Direct contact */}
             <div className="mt-10 grid sm:grid-cols-2 gap-6">

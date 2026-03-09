@@ -1,6 +1,6 @@
 # CODA Miami — Website
 
-Premium mobile car detailing marketing site for CODA Miami. Built with React, Vite, and Tailwind CSS v4.
+Customer-facing marketing and booking site for CODA Miami — premium mobile car detailing. The site is designed to feel like a traditional, high-end detailer: no AI or automation language in the UI. Operations (scheduling, confirmations, CRM) are handled by the team's internal systems; this repo is the public interface only. Built with React, Vite, and Tailwind CSS v4.
 
 ## Prerequisites
 
@@ -71,7 +71,7 @@ Both fonts are loaded from Google Fonts in `index.html`. To change the palette o
 
 - **Single-page app**: All sections live on one page with smooth-scroll anchor navigation. No router needed.
 - **Mobile-first**: Responsive breakpoints use Tailwind's `sm:`, `md:`, `lg:` prefixes. Always test on mobile viewport first.
-- **Booking form**: Currently a placeholder (`alert` on submit). Wire it to the WashAI backend when ready.
+- **Booking form**: Shows a success state on submit; wire it to your operations/booking backend when ready.
 - **Gallery images**: Gallery items use gradient placeholders. Replace the gradient `<div>` elements in `Gallery.jsx` with actual `<img>` tags pointing to your photography.
 - **Google Maps**: The embed in `Contact.jsx` points to a generic Miami view. Update the `src` URL with a custom map or your business listing once available.
 - **Phone/email**: Placeholder contact info (`(305) 000-0000`, `hello@codamiami.com`) appears in `Contact.jsx` and `index.html` schema. Update before launch.
